@@ -3,11 +3,10 @@ import path from 'node:path'
 import { CONFIG_FILENAMES, findConfig, loadConfig } from './config.ts'
 import type { OxcConfig } from './types.ts'
 
-/** The `vite-plus` API that Oxfmt and Oxlint call to read the `fmt` and `lint` sections. */
-export async function resolveConfigFromFile(configFile: string): Promise<OxcConfig> {
+async function resolveConfigPath(configFile: string): Promise<string> {
   const configPath = path.resolve(configFile)
   if (!/^vite\.config\.[cm]?[jt]s$/.test(path.basename(configPath))) {
-    return loadConfig(configPath)
+    return configPath
   }
 
   // Oxc found a `vite.config.*` on its own; use the nearest unified config instead.
@@ -15,5 +14,15 @@ export async function resolveConfigFromFile(configFile: string): Promise<OxcConf
   if (!unifiedConfigPath) {
     throw new Error(`No ${CONFIG_FILENAMES.join(', ')} found from ${path.dirname(configPath)}`)
   }
-  return loadConfig(unifiedConfigPath)
+  return unifiedConfigPath
+}
+
+/** The `vite-plus/config` API that Oxfmt and Oxlint call to read the `fmt` and `lint` sections. */
+export async function loadUserConfig({
+  configFile,
+}: {
+  configFile: string
+  fields?: string[]
+}): Promise<{ config: OxcConfig }> {
+  return { config: await loadConfig(await resolveConfigPath(configFile)) }
 }

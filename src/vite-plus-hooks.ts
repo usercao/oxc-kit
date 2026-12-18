@@ -8,7 +8,7 @@ const shimUrl = new URL(`./vite-plus-shim${moduleExtension}`, import.meta.url).h
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    return specifier === 'vite-plus'
+    return specifier === 'vite-plus/config'
       ? { shortCircuit: true, url: shimUrl }
       : nextResolve(specifier, context)
   },

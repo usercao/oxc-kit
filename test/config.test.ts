@@ -12,7 +12,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 })
 
 import { findConfig, loadConfig } from '../src/config.ts'
-import { resolveConfigFromFile } from '../src/vite-plus-shim.ts'
+import { loadUserConfig } from '../src/vite-plus-shim.ts'
 import {
   cleanupTemporaryDirectories,
   createTempDirectory,
@@ -45,12 +45,14 @@ describe('config discovery', () => {
     })
   })
 
-  test('resolveConfigFromFile loads the config file it is given', async () => {
+  test('loadUserConfig returns the config file it is given', async () => {
     const { configPath } = await createUnifiedFixture()
 
-    await expect(resolveConfigFromFile(configPath)).resolves.toEqual({
-      lint: { rules: { 'no-debugger': 'deny' } },
-      fmt: { semi: false, singleQuote: true },
+    await expect(loadUserConfig({ configFile: configPath, fields: ['fmt'] })).resolves.toEqual({
+      config: {
+        lint: { rules: { 'no-debugger': 'deny' } },
+        fmt: { semi: false, singleQuote: true },
+      },
     })
   })
 
