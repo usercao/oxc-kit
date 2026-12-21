@@ -126,8 +126,8 @@ function mergeMissingSettings(
   existing: JsonObject,
   incoming: JsonObject,
   formattingOptions: FormattingOptions,
-  addedKeys: Set<string>,
-): string {
+): { addedKeys: Set<string>; text: string } {
+  const addedKeys = new Set<string>()
   let updatedText = text
 
   function insertMissingSettings(
@@ -154,7 +154,7 @@ function mergeMissingSettings(
   }
 
   insertMissingSettings(existing, incoming, [])
-  return updatedText
+  return { addedKeys, text: updatedText }
 }
 
 export async function initializeVsCodeSettings(
@@ -193,13 +193,11 @@ export async function initializeVsCodeSettings(
     )
   }
 
-  const addedKeys = new Set<string>()
-  const updatedText = mergeMissingSettings(
+  const { addedKeys, text: updatedText } = mergeMissingSettings(
     originalText,
     existing,
     settings,
     detectFormattingOptions(originalText),
-    addedKeys,
   )
   if (updatedText === originalText) {
     return 'unchanged'
