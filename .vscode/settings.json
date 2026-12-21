@@ -13,7 +13,6 @@
 
   // Apply safe Oxlint fixes after formatting
   "editor.codeActionsOnSave": {
-    "source.format.oxc": "always",
     "source.fixAll.oxc": "always",
     "source.organizeImports": "never"
   },
