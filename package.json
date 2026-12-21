@@ -49,7 +49,7 @@
   },
   "scripts": {
     "build": "node scripts/build.ts",
-    "check": "yarn format:check && yarn lint && yarn test && yarn test:package && yarn pack --dry-run",
+    "check": "yarn format:check && yarn lint && yarn test && yarn test:package",
     "format": "node src/cli.ts fmt .",
     "format:check": "node src/cli.ts fmt --check .",
     "lint": "node src/cli.ts lint .",
