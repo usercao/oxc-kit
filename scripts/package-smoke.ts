@@ -3,10 +3,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import type { OxcTool } from '../src/types.ts'
 import { startLspSession } from '../test/lsp-session.ts'
 import { runProcess, type ProcessResult } from '../test/process.ts'
 
-type OxcTool = 'oxfmt' | 'oxlint'
 type PackageBin = 'oxc' | OxcTool
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
