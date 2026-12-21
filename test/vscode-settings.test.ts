@@ -70,6 +70,19 @@ describe('VS Code settings initialization', () => {
     })
   })
 
+  test('fills an empty settings file and keeps its line endings', async () => {
+    const { directory } = await createUnifiedFixture()
+    const settingsPath = path.join(directory, '.vscode', 'settings.json')
+    await mkdir(path.dirname(settingsPath), { recursive: true })
+    await writeFile(settingsPath, '\r\n')
+
+    await expect(initializeVsCodeSettings(directory)).resolves.toBe('updated')
+    const settingsText = await readFile(settingsPath, 'utf8')
+
+    expect(parse(settingsText)).toEqual(createVsCodeSettings('oxc.config.mjs'))
+    expect(settingsText.replaceAll('\r\n', '')).not.toContain('\n')
+  })
+
   test('does not comment config paths that are already set', async () => {
     const { directory } = await createUnifiedFixture()
     const settingsPath = path.join(directory, '.vscode', 'settings.json')

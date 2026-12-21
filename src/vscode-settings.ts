@@ -168,7 +168,7 @@ export async function initializeVsCodeSettings(
   const settings = createVsCodeSettings(relativeConfigPath)
   const allKeys = new Set(Object.keys(settings))
   const settingsPath = path.join(projectRoot, '.vscode', 'settings.json')
-  let originalText: string
+  let originalText: string | undefined
 
   try {
     originalText = await readFile(settingsPath, 'utf8')
@@ -176,20 +176,13 @@ export async function initializeVsCodeSettings(
     if (!hasErrorCode(error, 'ENOENT')) {
       throw error
     }
-
-    await mkdir(path.dirname(settingsPath), { recursive: true })
-    await writeFile(
-      settingsPath,
-      annotateSettingGroups(serializeSettings(settings, '\n'), relativeConfigPath, allKeys),
-      'utf8',
-    )
-    return 'created'
   }
 
-  if (originalText.trim().length === 0) {
-    const text = serializeSettings(settings, detectEol(originalText))
+  if (originalText === undefined || originalText.trim().length === 0) {
+    const text = serializeSettings(settings, detectEol(originalText ?? ''))
+    await mkdir(path.dirname(settingsPath), { recursive: true })
     await writeFile(settingsPath, annotateSettingGroups(text, relativeConfigPath, allKeys), 'utf8')
-    return 'updated'
+    return originalText === undefined ? 'created' : 'updated'
   }
 
   const errors: ParseError[] = []
