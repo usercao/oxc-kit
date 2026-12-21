@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,32 +9,21 @@ import {
   createTempDirectory,
   createUnifiedFixture,
 } from './helpers.ts'
+import { runProcess } from './process.ts'
 
 const CLI_PATH = fileURLToPath(new URL('../src/cli.ts', import.meta.url))
 
-function runOxc(
+async function runOxc(
   command: 'fmt' | 'lint',
   args: string[],
   cwd: string,
 ): Promise<{ exitCode: number | null; output: string }> {
-  const child = spawn(process.execPath, [CLI_PATH, command, ...args], {
-    cwd,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  let output = ''
-  child.stdout.setEncoding('utf8')
-  child.stderr.setEncoding('utf8')
-  child.stdout.on('data', (chunk: string) => {
-    output += chunk
-  })
-  child.stderr.on('data', (chunk: string) => {
-    output += chunk
-  })
-
-  return new Promise((resolve, reject) => {
-    child.once('error', reject)
-    child.once('close', (exitCode) => resolve({ exitCode, output }))
-  })
+  const { exitCode, stderr, stdout } = await runProcess(
+    process.execPath,
+    [CLI_PATH, command, ...args],
+    { cwd },
+  )
+  return { exitCode, output: stdout + stderr }
 }
 
 afterEach(async () => {

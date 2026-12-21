@@ -1,15 +1,10 @@
-import { spawn } from 'node:child_process'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { startLspSession } from '../test/lsp-session.ts'
-
-interface CommandOutput {
-  stderr: string
-  stdout: string
-}
+import { runProcess, type ProcessResult } from '../test/process.ts'
 
 type OxcTool = 'oxfmt' | 'oxlint'
 type PackageBin = 'oxc' | OxcTool
@@ -18,43 +13,19 @@ const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const yarnCommand = process.platform === 'win32' ? 'yarn.cmd' : 'yarn'
 
-function runCommand(
+async function runCommand(
   command: string,
   args: string[],
   cwd: string,
-  environment: NodeJS.ProcessEnv = process.env,
-): Promise<CommandOutput> {
-  return new Promise((resolve, reject) => {
-    const usesCommandShim = command.endsWith('.cmd')
-    const executable = usesCommandShim ? (process.env.ComSpec ?? 'cmd.exe') : command
-    const executableArgs = usesCommandShim ? ['/d', '/s', '/c', command, ...args] : args
-    const child = spawn(executable, executableArgs, {
-      cwd,
-      env: environment,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-    let stdout = ''
-    let stderr = ''
-
-    child.stdout.setEncoding('utf8')
-    child.stderr.setEncoding('utf8')
-    child.stdout.on('data', (chunk: string) => {
-      stdout += chunk
-    })
-    child.stderr.on('data', (chunk: string) => {
-      stderr += chunk
-    })
-    child.once('error', reject)
-    child.once('close', (exitCode) => {
-      if (exitCode === 0) {
-        resolve({ stderr, stdout })
-        return
-      }
-      reject(
-        new Error(`${command} ${args.join(' ')} exited with code ${exitCode}\n${stdout}${stderr}`),
-      )
-    })
-  })
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ProcessResult> {
+  const result = await runProcess(command, args, { cwd, env })
+  if (result.exitCode !== 0) {
+    throw new Error(
+      `${command} ${args.join(' ')} exited with code ${result.exitCode}\n${result.stdout}${result.stderr}`,
+    )
+  }
+  return result
 }
 
 function packageEnvironment(projectDirectory: string): NodeJS.ProcessEnv {
@@ -78,7 +49,7 @@ function runPackageBin(
   name: PackageBin,
   args: string[],
   projectDirectory: string,
-): Promise<CommandOutput> {
+): Promise<ProcessResult> {
   return runCommand(
     process.execPath,
     [packageBinPath(name, projectDirectory), ...args],
