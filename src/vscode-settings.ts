@@ -20,22 +20,45 @@ interface JsonObject {
   [key: string]: JsonValue
 }
 
+interface SettingGroup {
+  comment: string
+  settings: JsonObject
+}
+
+function createSettingGroups(configPath: string): SettingGroup[] {
+  return [
+    {
+      comment: 'Format JavaScript and TypeScript with the Oxc extension',
+      settings: {
+        'editor.defaultFormatter': 'oxc.oxc-vscode',
+        '[javascript]': { 'editor.defaultFormatter': 'oxc.oxc-vscode' },
+        '[javascriptreact]': { 'editor.defaultFormatter': 'oxc.oxc-vscode' },
+        '[typescript]': { 'editor.defaultFormatter': 'oxc.oxc-vscode' },
+        '[typescriptreact]': { 'editor.defaultFormatter': 'oxc.oxc-vscode' },
+      },
+    },
+    {
+      comment: `Load Oxfmt and Oxlint options from ${configPath}`,
+      settings: { 'oxc.configPath': configPath, 'oxc.fmt.configPath': configPath },
+    },
+    {
+      comment: 'Ignore nested Oxfmt and Oxlint configs',
+      settings: { 'oxc.disableNestedConfig': true, 'oxc.fmt.disableNestedConfig': true },
+    },
+    {
+      comment: 'Format whole files and apply Oxlint fixes on save',
+      settings: {
+        'editor.formatOnSave': true,
+        'editor.formatOnSaveMode': 'file',
+        'editor.codeActionsOnSave': { 'source.fixAll.oxc': 'explicit' },
+      },
+    },
+  ]
+}
+
 /** VS Code settings that point both Oxc language servers at the unified config. */
 export function createVsCodeSettings(configPath: string): JsonObject {
-  return {
-    'editor.defaultFormatter': 'oxc.oxc-vscode',
-    '[javascript]': { 'editor.defaultFormatter': 'oxc.oxc-vscode' },
-    '[javascriptreact]': { 'editor.defaultFormatter': 'oxc.oxc-vscode' },
-    '[typescript]': { 'editor.defaultFormatter': 'oxc.oxc-vscode' },
-    '[typescriptreact]': { 'editor.defaultFormatter': 'oxc.oxc-vscode' },
-    'oxc.configPath': configPath,
-    'oxc.fmt.configPath': configPath,
-    'oxc.disableNestedConfig': true,
-    'oxc.fmt.disableNestedConfig': true,
-    'editor.formatOnSave': true,
-    'editor.formatOnSaveMode': 'file',
-    'editor.codeActionsOnSave': { 'source.fixAll.oxc': 'explicit' },
-  }
+  return Object.assign({}, ...createSettingGroups(configPath).map(({ settings }) => settings))
 }
 
 export type VsCodeSettingsInitialization = 'created' | 'unchanged' | 'updated'
@@ -56,38 +79,6 @@ function detectFormattingOptions(text: string): FormattingOptions {
 
 function serializeSettings(settings: JsonObject, eol: string): string {
   return JSON.stringify(settings, null, 2).replaceAll('\n', eol) + eol
-}
-
-interface SettingGroup {
-  comment: string
-  keys: string[]
-}
-
-function createSettingGroups(configPath: string): SettingGroup[] {
-  return [
-    {
-      comment: 'Format JavaScript and TypeScript with the Oxc extension',
-      keys: [
-        'editor.defaultFormatter',
-        '[javascript]',
-        '[javascriptreact]',
-        '[typescript]',
-        '[typescriptreact]',
-      ],
-    },
-    {
-      comment: `Load Oxfmt and Oxlint options from ${configPath}`,
-      keys: ['oxc.configPath', 'oxc.fmt.configPath'],
-    },
-    {
-      comment: 'Ignore nested Oxfmt and Oxlint configs',
-      keys: ['oxc.disableNestedConfig', 'oxc.fmt.disableNestedConfig'],
-    },
-    {
-      comment: 'Format whole files and apply Oxlint fixes on save',
-      keys: ['editor.formatOnSave', 'editor.formatOnSaveMode', 'editor.codeActionsOnSave'],
-    },
-  ]
 }
 
 function insertComment(text: string, offset: number, comment: string): string {
@@ -116,8 +107,8 @@ function annotateSettingGroups(
     return text
   }
 
-  const annotations = createSettingGroups(configPath).flatMap(({ comment, keys }) => {
-    const offsets = keys
+  const annotations = createSettingGroups(configPath).flatMap(({ comment, settings }) => {
+    const offsets = Object.keys(settings)
       .filter((key) => addedKeys.has(key))
       .map((key) => findNodeAtLocation(root, [key])?.parent?.offset)
       .filter((offset) => offset !== undefined)
