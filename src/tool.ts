@@ -4,7 +4,6 @@ import { pathToFileURL } from 'node:url'
 
 import { findConfig } from './config.ts'
 import type { OxcTool } from './types.ts'
-import './vite-plus-hooks.ts'
 
 const require = createRequire(import.meta.url)
 const packageManifest = require('../package.json') as { version: string }
@@ -59,6 +58,7 @@ async function withUnifiedConfig(args: string[]): Promise<string[]> {
 /** Runs the original tool CLI in this process; the tool sets `process.exitCode` itself. */
 export async function runTool(tool: OxcTool, args: string[]): Promise<void> {
   const binPath = resolveToolBin(tool)
+  await import('./vite-plus-hooks.ts')
   enableVitePlusConfigDiscovery(process.env, tool)
   process.argv = [process.execPath, binPath, ...(await withUnifiedConfig(args))]
   await import(pathToFileURL(binPath).href)
