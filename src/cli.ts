@@ -2,7 +2,13 @@
 
 import { runTool, TOOL_USAGE } from './tool.ts'
 import type { OxcTool } from './types.ts'
-import { initializeVsCodeSettings } from './vscode-settings.ts'
+import { initializeVsCodeSettings, type VsCodeSettingsInitialization } from './vscode-settings.ts'
+
+const INIT_VERBS: Record<VsCodeSettingsInitialization, string> = {
+  created: 'Created',
+  unchanged: 'Already configured',
+  updated: 'Updated',
+}
 
 const HELP = `Usage: oxc <command> [options] [tool arguments]
 
@@ -28,9 +34,7 @@ async function main(): Promise<void> {
     }
 
     const result = await initializeVsCodeSettings()
-    const verb =
-      result === 'created' ? 'Created' : result === 'updated' ? 'Updated' : 'Already configured'
-    process.stdout.write(`${verb} .vscode/settings.json\n`)
+    process.stdout.write(`${INIT_VERBS[result]} .vscode/settings.json\n`)
     return
   }
 
