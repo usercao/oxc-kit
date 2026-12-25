@@ -40,7 +40,7 @@ export function enableVitePlusConfigDiscovery(environment: NodeJS.ProcessEnv, to
 }
 
 function isConfigArgument(argument: string): boolean {
-  return argument === '-c' || argument === '--config' || argument.startsWith('--config=')
+  return argument.startsWith('-c') || argument === '--config' || argument.startsWith('--config=')
 }
 
 /**

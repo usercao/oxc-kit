@@ -116,7 +116,13 @@ describe('oxc CLI', () => {
 }\n`)
   })
 
-  test('uses an explicit --config instead of the nearest unified config', async () => {
+  test.each([
+    { configArgs: ['--config', 'custom.config.mjs'] },
+    { configArgs: ['--config=custom.config.mjs'] },
+    { configArgs: ['-c', 'custom.config.mjs'] },
+    { configArgs: ['-c=custom.config.mjs'] },
+    { configArgs: ['-ccustom.config.mjs'] },
+  ])('uses $configArgs instead of the nearest unified config', async ({ configArgs }) => {
     const { directory } = await createUnifiedFixture()
     await writeFile(
       path.join(directory, 'custom.config.mjs'),
@@ -125,9 +131,7 @@ describe('oxc CLI', () => {
     const sourcePath = path.join(directory, 'source.ts')
     await writeFile(sourcePath, 'const message = "hello"\n')
 
-    expect(
-      (await runOxc('fmt', ['--config', 'custom.config.mjs', 'source.ts'], directory)).exitCode,
-    ).toBe(0)
+    expect((await runOxc('fmt', [...configArgs, 'source.ts'], directory)).exitCode).toBe(0)
     expect(await readFile(sourcePath, 'utf8')).toBe('const message = "hello";\n')
   })
 
