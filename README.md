@@ -9,13 +9,10 @@ import { defineConfig } from 'oxc-kit'
 
 export default defineConfig({
   fmt: {
-    semi: false,
-    singleQuote: true,
+    // Contents of .oxfmtrc.json
   },
   lint: {
-    rules: {
-      'no-debugger': 'error',
-    },
+    // Contents of .oxlintrc.json
   },
 })
 ```
@@ -31,17 +28,14 @@ export default defineConfig({
 npm install --save-dev oxc-kit
 ```
 
-`oxc-kit` installs `oxfmt`, `oxlint`, and `oxlint-tsgolint` for you; you do not need to add them
-separately.
+Requires Node.js 24.22.0 or later. `oxfmt`, `oxlint`, and `oxlint-tsgolint` are included; you do not
+need to add them separately.
 
 ## Configure
 
-Create `oxc.config.ts` in the project root. Put your Oxfmt options under `fmt` and your Oxlint
-options under `lint`, exactly as they would appear in `.oxfmtrc.json` and `.oxlintrc.json`. Omit a
-section only if you do not run that tool; use an empty object to run it with its defaults.
-
-When migrating, move the contents of `.oxfmtrc.json` into `fmt` and `.oxlintrc.json` into `lint`,
-then delete both files.
+Create `oxc.config.ts` in the project root, move the contents of `.oxfmtrc.json` into `fmt` and
+`.oxlintrc.json` into `lint`, then delete both files. Omit a section only if you do not run that
+tool; use an empty object to run it with its defaults.
 
 The config may also be named `oxc.config.mts`, `.cts`, `.js`, `.mjs`, or `.cjs`, and must
 default-export an object. TypeScript configs run through Node.js type stripping, so syntax that
@@ -89,10 +83,6 @@ editor restarts the Oxc language servers.
 `oxc-kit` runs the original Oxfmt and Oxlint in-process and uses the protocol that
 [Vite+](https://viteplus.dev) uses for `vite.config.ts`: when a tool asks Vite+ to load its config,
 `oxc-kit` answers with the `fmt` or `lint` section of `oxc.config.*`.
-
-## Requirements
-
-- Node.js 24.22.0 or later
 
 ## License
 
