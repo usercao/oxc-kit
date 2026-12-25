@@ -83,6 +83,37 @@ describe('VS Code settings initialization', () => {
     expect(settingsText.replaceAll('\r\n', '')).not.toContain('\n')
   })
 
+  test('keeps a byte order mark when merging settings', async () => {
+    const { directory } = await createUnifiedFixture()
+    const settingsPath = path.join(directory, '.vscode', 'settings.json')
+    await mkdir(path.dirname(settingsPath), { recursive: true })
+    await writeFile(settingsPath, '\uFEFF{\n  "editor.formatOnSave": false\n}\n')
+
+    await expect(initializeVsCodeSettings(directory)).resolves.toBe('updated')
+    const settingsText = await readFile(settingsPath, 'utf8')
+
+    expect(settingsText.lastIndexOf('\uFEFF')).toBe(0)
+    expect(parse(settingsText.slice(1))).toEqual({
+      ...createVsCodeSettings('oxc.config.mjs'),
+      'editor.formatOnSave': false,
+    })
+    await expect(initializeVsCodeSettings(directory)).resolves.toBe('unchanged')
+  })
+
+  test('adds settings below the comments of a comment-only file', async () => {
+    const { directory } = await createUnifiedFixture()
+    const settingsPath = path.join(directory, '.vscode', 'settings.json')
+    await mkdir(path.dirname(settingsPath), { recursive: true })
+    await writeFile(settingsPath, '// Team settings\n')
+
+    await expect(initializeVsCodeSettings(directory)).resolves.toBe('updated')
+    const settingsText = await readFile(settingsPath, 'utf8')
+
+    expect(settingsText.startsWith('// Team settings\n{\n')).toBe(true)
+    expect(settingsText.endsWith('}\n')).toBe(true)
+    expect(parse(settingsText)).toEqual(createVsCodeSettings('oxc.config.mjs'))
+  })
+
   test('does not comment config paths that are already set', async () => {
     const { directory } = await createUnifiedFixture()
     const settingsPath = path.join(directory, '.vscode', 'settings.json')
@@ -102,13 +133,13 @@ describe('VS Code settings initialization', () => {
     await expect(initializeVsCodeSettings(directory)).rejects.toThrow(/before running oxc init/)
   })
 
-  test('rejects a malformed settings file without replacing it', async () => {
+  test.each(['{ invalid', '/* unterminated'])('rejects malformed settings: %s', async (source) => {
     const { directory } = await createUnifiedFixture()
     const settingsPath = path.join(directory, '.vscode', 'settings.json')
     await mkdir(path.dirname(settingsPath), { recursive: true })
-    await writeFile(settingsPath, '{ invalid')
+    await writeFile(settingsPath, source)
 
     await expect(initializeVsCodeSettings(directory)).rejects.toThrow(/expected a JSONC object/)
-    await expect(readFile(settingsPath, 'utf8')).resolves.toBe('{ invalid')
+    await expect(readFile(settingsPath, 'utf8')).resolves.toBe(source)
   })
 })

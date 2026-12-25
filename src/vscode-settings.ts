@@ -7,12 +7,15 @@ import {
   modify,
   parse,
   parseTree,
+  stripComments,
   type FormattingOptions,
   type ParseError,
 } from 'jsonc-parser'
 
 import { CONFIG_FILENAMES, findConfig } from './config.ts'
 import { hasErrorCode, isObject } from './utils.ts'
+
+const BYTE_ORDER_MARK = '\uFEFF'
 
 type JsonValue = boolean | JsonObject | JsonValue[] | null | number | string
 
@@ -169,9 +172,14 @@ export async function initializeVsCodeSettings(
   const allKeys = new Set(Object.keys(settings))
   const settingsPath = path.join(projectRoot, '.vscode', 'settings.json')
   let originalText: string | undefined
+  let byteOrderMark = ''
 
   try {
     originalText = await readFile(settingsPath, 'utf8')
+    if (originalText.startsWith(BYTE_ORDER_MARK)) {
+      byteOrderMark = BYTE_ORDER_MARK
+      originalText = originalText.slice(BYTE_ORDER_MARK.length)
+    }
   } catch (error) {
     if (!hasErrorCode(error, 'ENOENT')) {
       throw error
@@ -181,8 +189,17 @@ export async function initializeVsCodeSettings(
   if (originalText === undefined || originalText.trim().length === 0) {
     const text = serializeSettings(settings, detectEol(originalText ?? ''))
     await mkdir(path.dirname(settingsPath), { recursive: true })
-    await writeFile(settingsPath, annotateSettingGroups(text, relativeConfigPath, allKeys), 'utf8')
+    await writeFile(
+      settingsPath,
+      byteOrderMark + annotateSettingGroups(text, relativeConfigPath, allKeys),
+      'utf8',
+    )
     return originalText === undefined ? 'created' : 'updated'
+  }
+
+  if (stripComments(originalText).trim().length === 0) {
+    const eol = detectEol(originalText)
+    originalText = `${originalText.trimEnd()}${eol}{}${eol}`
   }
 
   const errors: ParseError[] = []
@@ -205,7 +222,7 @@ export async function initializeVsCodeSettings(
 
   await writeFile(
     settingsPath,
-    annotateSettingGroups(updatedText, relativeConfigPath, addedKeys),
+    byteOrderMark + annotateSettingGroups(updatedText, relativeConfigPath, addedKeys),
     'utf8',
   )
   return 'updated'
