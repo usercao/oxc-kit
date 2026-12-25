@@ -6,21 +6,18 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: npm-publish
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     if: github.repository == 'usercao/oxc-kit'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-        with:
-          registry-url: https://registry.npmjs.org
       - name: Set package version from release
         env:
           RELEASE_VERSION: ${{ github.event.release.tag_name }}
@@ -36,7 +33,29 @@ jobs:
             exit 1
           fi
       - run: yarn check
+      - run: npm pack
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: oxc-kit-*.tgz
+          if-no-files-found: error
+
+  # Only this job can request the npm publishing credential, so it runs no project or dependency code.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.0
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
       - name: Publish package
         env:
           NPM_TAG: ${{ github.event.release.prerelease && 'next' || 'latest' }}
-        run: npm publish --tag "$NPM_TAG"
+        run: npm publish ./oxc-kit-*.tgz --ignore-scripts --tag "$NPM_TAG"

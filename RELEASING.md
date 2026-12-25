@@ -28,10 +28,10 @@ For a prerelease, use a complete prerelease version such as `0.8.0-beta.1` and s
 
 Publishing the GitHub release triggers `.github/workflows/publish.yml`. The workflow:
 
-- Exchanges GitHub's OIDC identity for a short-lived npm credential.
-- Uses the release tag as the npm package version and rejects a `v` prefix or incomplete version.
 - Installs dependencies from `yarn.lock`.
-- Runs `yarn check` before publishing.
+- Uses the release tag as the npm package version and rejects a `v` prefix or incomplete version.
+- Runs `yarn check` and packs the tarball in a `build` job without publishing permissions.
+- Exchanges GitHub's OIDC identity for a short-lived npm credential in a separate `publish` job, which only downloads and publishes that tarball.
 - Publishes stable releases to npm with the `latest` tag and prereleases with the `next` tag, including provenance.
 
 GitHub Releases always require a tag, but creating the release in the GitHub UI creates that tag for you. The workflow does not create a Git tag or commit.
