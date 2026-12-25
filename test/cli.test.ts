@@ -31,6 +31,15 @@ afterEach(async () => {
 })
 
 describe('oxc CLI', () => {
+  test('prints the versions of oxc-kit and the tools it runs', async () => {
+    const { exitCode, stdout } = await runProcess(process.execPath, [CLI_PATH, '--version'])
+
+    expect(exitCode).toBe(0)
+    expect(stdout).toMatch(
+      /^oxc-kit \d+\.\d+\.\d+\S*\noxfmt \d+\.\d+\.\d+\noxlint \d+\.\d+\.\d+\n$/,
+    )
+  })
+
   test('runs Oxfmt and Oxlint with their unified config sections', async () => {
     const { directory } = await createUnifiedFixture()
     const sourcePath = path.join(directory, 'source.ts')

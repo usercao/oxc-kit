@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { runTool, TOOL_USAGE } from './tool.ts'
+import { getVersions, runTool, TOOL_USAGE } from './tool.ts'
 import type { OxcTool } from './types.ts'
 import { initializeVsCodeSettings, type VsCodeSettingsInitialization } from './vscode-settings.ts'
 
@@ -13,18 +13,26 @@ const INIT_VERBS: Record<VsCodeSettingsInitialization, string> = {
 const HELP = `Usage: oxc <command> [options] [tool arguments]
 
 Commands:
-  init       Create Vite+-compatible VS Code settings
+  init       Create or update VS Code settings for oxc.config.*
   lint       Run Oxlint with the lint section from oxc.config.*
   fmt        Run Oxfmt with the fmt section from oxc.config.*
 
 Options:
   -h, --help           Show this help
+  -V, --version        Show the oxc-kit, Oxfmt, and Oxlint versions
 `
 
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2)
   if (!command || command === '--help' || command === '-h') {
     process.stdout.write(HELP)
+    return
+  }
+
+  if (command === '--version' || command === '-V') {
+    for (const [name, version] of Object.entries(getVersions())) {
+      process.stdout.write(`${name} ${version}\n`)
+    }
     return
   }
 

@@ -14,6 +14,16 @@ export const TOOL_USAGE = {
   oxlint: { action: 'lint', command: 'lint' },
 } as const satisfies Record<OxcTool, { action: string; command: string }>
 
+export function getVersions(): Record<'oxc-kit' | OxcTool, string> {
+  const readVersion = (tool: OxcTool): string =>
+    (require(`${tool}/package.json`) as { version: string }).version
+  return {
+    'oxc-kit': packageManifest.version,
+    oxfmt: readVersion('oxfmt'),
+    oxlint: readVersion('oxlint'),
+  }
+}
+
 export function resolveToolBin(tool: OxcTool): string {
   const manifestPath = require.resolve(`${tool}/package.json`)
   const manifest = require(manifestPath) as { bin?: string | Record<string, string> }
