@@ -27,6 +27,21 @@ describe('Oxc tool integration', () => {
     await expect(access(environment.OXLINT_TSGOLINT_PATH!)).resolves.toBeUndefined()
   })
 
+  test('leaves type-aware linting unset on platforms without a tsgolint binary', () => {
+    const environment: NodeJS.ProcessEnv = {}
+    const arch = Object.getOwnPropertyDescriptor(process, 'arch')!
+    Object.defineProperty(process, 'arch', { ...arch, value: 'riscv64' })
+
+    try {
+      enableVitePlusConfigDiscovery(environment, 'oxlint')
+    } finally {
+      Object.defineProperty(process, 'arch', arch)
+    }
+
+    expect(environment.VP_VERSION).toBe(packageManifest.version)
+    expect(environment).not.toHaveProperty('OXLINT_TSGOLINT_PATH')
+  })
+
   test('keeps normal CLI use on the oxc command', async () => {
     for (const [tool, action] of [
       ['oxfmt', 'format'],

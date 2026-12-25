@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 import { findConfig } from './config.ts'
 import type { OxcTool } from './types.ts'
+import { hasErrorCode } from './utils.ts'
 
 const require = createRequire(import.meta.url)
 const packageManifest = require('../package.json') as { version: string }
@@ -23,19 +24,31 @@ export function resolveToolBin(tool: OxcTool): string {
   return path.resolve(path.dirname(manifestPath), binPath)
 }
 
-export function resolveTsgolintBin(): string {
+/** Returns `undefined` when tsgolint has no binary installed for this platform. */
+export function resolveTsgolintBin(): string | undefined {
   // Resolve the native binary from oxlint-tsgolint's own context so strict layouts (pnpm, PnP) work.
   const tsgolintRequire = createRequire(require.resolve('oxlint-tsgolint/package.json'))
   const executable = process.platform === 'win32' ? 'tsgolint.exe' : 'tsgolint'
-  return tsgolintRequire.resolve(
-    `@oxlint-tsgolint/${process.platform}-${process.arch}/${executable}`,
-  )
+  try {
+    return tsgolintRequire.resolve(
+      `@oxlint-tsgolint/${process.platform}-${process.arch}/${executable}`,
+    )
+  } catch (error) {
+    if (hasErrorCode(error, 'MODULE_NOT_FOUND')) {
+      return undefined
+    }
+    throw error
+  }
 }
 
 export function enableVitePlusConfigDiscovery(environment: NodeJS.ProcessEnv, tool: OxcTool): void {
   environment.VP_VERSION = packageManifest.version
-  if (tool === 'oxlint') {
-    environment.OXLINT_TSGOLINT_PATH ??= resolveTsgolintBin()
+  if (tool === 'oxlint' && environment.OXLINT_TSGOLINT_PATH === undefined) {
+    // Without a binary, Oxlint still runs and reports the problem itself if type-aware rules need it.
+    const tsgolintBin = resolveTsgolintBin()
+    if (tsgolintBin) {
+      environment.OXLINT_TSGOLINT_PATH = tsgolintBin
+    }
   }
 }
 
