@@ -1073,8 +1073,8 @@ __metadata:
   dependencies:
     "@types/node": "npm:^24"
     jsonc-parser: "npm:^3.3.1"
-    oxfmt: "npm:^0.84.0"
-    oxlint: "npm:^1.99.0"
+    oxfmt: "npm:~0.84.0"
+    oxlint: "npm:~1.99.0"
     oxlint-tsgolint: "npm:^7.1.2000"
     tsdown: "npm:^0.23.12"
     typescript: "npm:^7"
@@ -1087,7 +1087,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"oxfmt@npm:^0.84.0":
+"oxfmt@npm:~0.84.0":
   version: 0.84.0
   resolution: "oxfmt@npm:0.84.0"
   dependencies:
@@ -1196,7 +1196,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"oxlint@npm:^1.99.0":
+"oxlint@npm:~1.99.0":
   version: 1.99.0
   resolution: "oxlint@npm:1.99.0"
   dependencies:
