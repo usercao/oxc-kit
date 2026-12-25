@@ -88,16 +88,9 @@ editor restarts the Oxc language servers.
 
 ## How it works
 
-Oxfmt and Oxlint can read their options from a section of a larger config file through the
-protocol that [Vite+](https://viteplus.dev) uses for `vite.config.ts`. `oxc-kit` implements that
-protocol for `oxc.config.*`:
-
-1. `oxc fmt`, `oxc lint`, and the editor wrappers run the original Oxfmt and Oxlint in-process
-   with Vite+ config loading enabled.
-2. The config path comes from `--config` on the command line, or from the `oxc.configPath` and
-   `oxc.fmt.configPath` settings in the editor.
-3. When Oxfmt or Oxlint asks Vite+ to load that file, `oxc-kit` answers instead and returns the
-   `fmt` or `lint` section.
+`oxc-kit` runs the original Oxfmt and Oxlint in-process and uses the protocol that
+[Vite+](https://viteplus.dev) uses for `vite.config.ts`: when a tool asks Vite+ to load its config,
+`oxc-kit` answers with the `fmt` or `lint` section of `oxc.config.*`.
 
 ## Requirements
 
