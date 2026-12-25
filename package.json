@@ -61,15 +61,15 @@
   },
   "dependencies": {
     "jsonc-parser": "^3.3.1",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000"
   },
   "devDependencies": {
     "@types/node": "^24",
-    "tsdown": "^0.23.11",
+    "tsdown": "^0.23.12",
     "typescript": "^7",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "engines": {
