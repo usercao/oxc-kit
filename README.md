@@ -37,8 +37,8 @@ separately.
 ## Configure
 
 Create `oxc.config.ts` in the project root. Put your Oxfmt options under `fmt` and your Oxlint
-options under `lint`, exactly as they would appear in `.oxfmtrc.json` and `.oxlintrc.json`. Either
-section may be omitted.
+options under `lint`, exactly as they would appear in `.oxfmtrc.json` and `.oxlintrc.json`. Omit a
+section only if you do not run that tool; use an empty object to run it with its defaults.
 
 When migrating, move the contents of `.oxfmtrc.json` into `fmt` and `.oxlintrc.json` into `lint`,
 then delete both files.
