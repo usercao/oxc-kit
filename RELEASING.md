@@ -9,7 +9,7 @@ Do not add an `NPM_TOKEN` or `NODE_AUTH_TOKEN` secret. The publish workflow uses
 Before releasing, confirm:
 
 - CI passes on `main`.
-- `repository.url` still exactly matches `https://github.com/usercao/oxc-kit`.
+- `repository.url` in `package.json` still points to `usercao/oxc-kit`.
 - npm Trusted Publisher still authorizes `usercao/oxc-kit` and `.github/workflows/publish.yml` for `npm publish`.
 
 Run the complete local check:
@@ -18,13 +18,17 @@ Run the complete local check:
 yarn check
 ```
 
+## Update Oxfmt and Oxlint
+
+`oxfmt` and `oxlint` use `~` ranges because `oxc-kit` relies on an internal Oxc API that can change in minor releases. Users only get a new minor version after `oxc-kit` updates the range and publishes a release. Keep the `~` ranges, and run `yarn check` after every update.
+
 ## Publish a release
 
 On GitHub, create and publish a release from `main`. In the **Choose a tag** field, enter a complete npm version without a `v` prefix, for example `0.8.0`, and let GitHub create the tag automatically.
 
 For a prerelease, use a complete prerelease version such as `0.8.0-beta.1` and select **Set as a pre-release** in GitHub. Stable releases publish with the npm `latest` tag; GitHub prereleases publish with the npm `next` tag.
 
-`1` alone is not a valid npm package version; use `1.0.0` instead. No local `npm version` or `git tag` command is needed.
+No local `npm version` or `git tag` command is needed, and the version in `package.json` does not need to be updated: the workflow sets it from the release tag without committing the change.
 
 Publishing the GitHub release triggers `.github/workflows/publish.yml`. The workflow:
 
@@ -33,7 +37,5 @@ Publishing the GitHub release triggers `.github/workflows/publish.yml`. The work
 - Runs `yarn check` and packs the tarball in a `build` job without publishing permissions.
 - Exchanges GitHub's OIDC identity for a short-lived npm credential in a separate `publish` job, which only downloads and publishes that tarball.
 - Publishes stable releases to npm with the `latest` tag and prereleases with the `next` tag, including provenance.
-
-GitHub Releases always require a tag, but creating the release in the GitHub UI creates that tag for you. The workflow does not create a Git tag or commit.
 
 If publishing fails with `ENEEDAUTH`, verify the trusted publisher's repository and workflow filename before changing any npm access settings. Do not work around the failure by creating a long-lived automation token.
